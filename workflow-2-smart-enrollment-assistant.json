@@ -1,0 +1,1007 @@
+{
+  "name": "(Workflow 2) Smart Enrollment Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "5ccc53ba-2af4-4740-91a2-ef786174dd49",
+      "name": "Scenario 2 - Manual Trigger (Batch)"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4",
+          "mode": "list",
+          "cachedResultName": "AI_applicants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1195144086,
+          "mode": "list",
+          "cachedResultName": "AI_applicants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4/edit#gid=1195144086"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        -32
+      ],
+      "id": "b2284653-7678-41b5-b979-60cec49db14e",
+      "name": "Scenario 2 - Get All Applicants",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4",
+          "mode": "list",
+          "cachedResultName": "AI_applicants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1195144086,
+          "mode": "list",
+          "cachedResultName": "AI_applicants",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JmHD3Z2ksKfQUvrBOzLXou2ydxQg1SrXdb1ytoLDJN4/edit#gid=1195144086"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        160
+      ],
+      "id": "3737d820-5fff-4ad4-ad43-9640d6f5706c",
+      "name": "Scenario 1 - Live Trigger (Real-time)",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "J8Mp4toRHw8PBtD9",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process ALL incoming items, not just the first one\nconst allItems = $input.all();\nconst results = [];\n\nfor (const item of allItems) {\n  const rawApplicant = item.json;\n\n  // Create a cleaned version of the object with trimmed keys\n  const applicant = {};\n  for (const key in rawApplicant) {\n    const trimmedKey = key.trim();\n    applicant[trimmedKey] = rawApplicant[key];\n  }\n\n  // Merge First, Middle, and Last Name into one Full Name field (if the form has separate name fields)\n  const firstName = applicant['First Name'] || '';\n  const middleName = applicant['Middle Name'] || '';\n  const lastName = applicant['Last Name'] || '';\n  applicant['Full Name'] = `${firstName} ${middleName} ${lastName}`.replace(/\\s+/g, ' ').trim();\n\n  // Find the email and name fields flexibly\n  const emailKey = Object.keys(applicant).find(k => k.toLowerCase().includes('email'));\n  const nameKey = 'Full Name' in applicant && applicant['Full Name']\n    ? 'Full Name'\n    : Object.keys(applicant).find(k => k.toLowerCase().includes('name') &&\n      !k.toLowerCase().includes('institution'));\n\n  const cleanEmail = (applicant[emailKey] || '').toLowerCase().trim();\n  const cleanName = (applicant[nameKey] || '').trim();\n\n  results.push({\n    json: {\n      ...applicant,\n      cleanEmail: cleanEmail,\n      cleanName: cleanName\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        64
+      ],
+      "id": "69116b8d-440d-472d-9de0-3f778b202b2b",
+      "name": "Clean Applicant Data"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        672,
+        64
+      ],
+      "id": "0895c172-c6c8-4af9-9f28-56bb86b86a84",
+      "name": "Process One By One"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k",
+          "mode": "list",
+          "cachedResultName": "Workshop Configurations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "workshop_name",
+              "lookupValue": "Introduction to AI & Machine Learning Bootcamp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        64
+      ],
+      "id": "a5370a78-a57a-46ab-891b-4e59c2cd0c4e",
+      "name": "Get Workshop Criteria",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        -128
+      ],
+      "id": "e010a9dd-0e06-4594-a87d-3e14d6cc2c76",
+      "name": "Get All Pending",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Combine all applicant answers into a single readable text block,\n// without hardcoding specific question names (works for any workshop)\nconst applicant = $('Clean Applicant Data').item.json;\n\nconst excludedFields = ['cleanEmail', 'cleanName', 'is_duplicate', 'duplicate_count', 'row_number'];\n\nlet answersText = '';\nfor (const key in applicant) {\n  if (!excludedFields.includes(key)) {\n    answersText = answersText + key + ': ' + applicant[key] + '\\n\\n';\n  }\n}\n\nreturn [\n  {\n    json: {\n      ...applicant,\n      combinedAnswers: answersText\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        64
+      ],
+      "id": "b9cf8fcc-f8b5-40ef-8a95-63e1738b33c8",
+      "name": "Combine Applicant Answers"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are evaluating an applicant for a workshop.\n\nWorkshop Requirements: {{ $('Get Workshop Criteria').item.json.improved_requirements }}\nEvaluation Criteria: {{ $('Get Workshop Criteria').item.json.evaluation_criteria }}\n\nApplicant's Full Responses:\n{{ $json.combinedAnswers }}\n\nEvaluate this applicant against the workshop requirements and evaluation criteria above, based on their full responses. Consider both their background information and their answers to any technical or conceptual questions included.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"score\": 0-100,\n  \"recommendation\": \"Recommended\" or \"Waitlist\" or \"Not Recommended\",\n  \"suitability_level\": \"Beginner\" or \"Intermediate\" or \"Advanced\",\n  \"strengths\": [\"...\", \"...\"],\n  \"missing_skills\": [\"...\", \"...\"],\n  \"reason\": \"A clear paragraph explaining the evaluation in natural language, written for the organizer to read (not just a score).\"\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        64
+      ],
+      "id": "849459e1-63b2-4c76-9c5e-f454da1a9ce6",
+      "name": "Evaluate Applicant",
+      "credentials": {
+        "openAiApi": {
+          "id": "K1gtVow5hjWLsXLK",
+          "name": "OpenAI account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1_SKH5hw5clltT8ku0TWsx2hP9PHHR42eDb-JysPNslk",
+          "mode": "list",
+          "cachedResultName": "Error Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_SKH5hw5clltT8ku0TWsx2hP9PHHR42eDb-JysPNslk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1_SKH5hw5clltT8ku0TWsx2hP9PHHR42eDb-JysPNslk/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $now.toISO() }}",
+            "workflow_name": "Smart Enrollment Assistant",
+            "node_name": "={{ $json.error?.node?.name || 'Unknown' }}",
+            "error_message": "={{ $json.error?.message || 'Unknown error' }}",
+            "applicant_email": "={{ $json.applicant_email || 'N/A' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "node_name",
+              "displayName": "node_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "applicant_email",
+              "displayName": "applicant_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1920,
+        176
+      ],
+      "id": "8196f1ae-de68-4957-94a2-3773960f2740",
+      "name": "Log Error",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output[0].content[0].text;\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\nconst parsed = JSON.parse(cleanText);\n\nconst applicantData = $('Combine Applicant Answers').item.json;\n\nreturn [\n  {\n    json: {\n      ...applicantData,\n      evaluation_score: parsed.score,\n      evaluation_recommendation: parsed.recommendation,\n      evaluation_suitability_level: parsed.suitability_level,\n      evaluation_strengths: parsed.strengths,\n      evaluation_missing_skills: parsed.missing_skills,\n      evaluation_reason: parsed.reason\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        0
+      ],
+      "id": "dfe1c2d8-e8ea-42ee-b3a4-58642b547ebb",
+      "name": "Parse Evaluation JSON",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.evaluation_recommendation }}",
+                    "rightValue": "Recommended",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "b673556f-0747-449d-bc09-69a6649da3bf"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Recommended"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7ac4e4c3-9e6c-4bba-87f3-98c854318202",
+                    "leftValue": "={{ $json.evaluation_recommendation }}",
+                    "rightValue": "Waitlist",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Waitlist"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6867b737-e834-48fe-8eeb-1fa6250d3007",
+                    "leftValue": "={{ $json.evaluation_recommendation }}",
+                    "rightValue": "Not Recommended",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Not Recommended"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        -64
+      ],
+      "id": "5e4492bf-8a51-4a83-bfe3-592b058dde18",
+      "name": "Route by Recommendation"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "applicant_name": "={{ $json.cleanName }}",
+            "applicant_email": "={{ $json.cleanEmail }}",
+            "workshop_name": "={{ $('Get Workshop Criteria').item.json.workshop_name }}",
+            "evaluation_score": "={{ $json.evaluation_score }}",
+            "ai_recommendation": "={{ $json.evaluation_recommendation }}",
+            "suitability_level": "={{ $json.evaluation_suitability_level }}",
+            "strengths": "={{ JSON.stringify($json.evaluation_strengths) }}",
+            "missing_skills": "={{ JSON.stringify($json.evaluation_missing_skills) }}",
+            "reason": "={{ $json.evaluation_reason }}",
+            "email_sent": "No",
+            "submitted_at": "={{ $now.toISO() }}",
+            "duplicate_flag": "No"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "applicant_name",
+              "displayName": "applicant_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "applicant_email",
+              "displayName": "applicant_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workshop_name",
+              "displayName": "workshop_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluation_score",
+              "displayName": "evaluation_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_recommendation",
+              "displayName": "ai_recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "suitability_level",
+              "displayName": "suitability_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "strengths",
+              "displayName": "strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_decision",
+              "displayName": "final_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_sent",
+              "displayName": "email_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "duplicate_flag",
+              "displayName": "duplicate_flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2144,
+        144
+      ],
+      "id": "74500c46-a968-4579-aafd-76f2410cfdac",
+      "name": "Save to Pending Decisions",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $input.all();\nconst emailCounts = {};\n\nfor (const row of allRows) {\n  const email = row.json.applicant_email;\n  emailCounts[email] = (emailCounts[email] || 0) + 1;\n}\n\nreturn allRows.map(row => ({\n  json: {\n    ...row.json,\n    duplicate_flag: emailCounts[row.json.applicant_email] > 1 ? 'Yes' : 'No'\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -128
+      ],
+      "id": "23ea4068-2495-4afe-84d0-790708c98cca",
+      "name": "Mark Duplicates"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "applicant_email": "={{ $json.applicant_email }}",
+            "duplicate_flag": "={{ $json.duplicate_flag }}"
+          },
+          "matchingColumns": [
+            "applicant_email"
+          ],
+          "schema": [
+            {
+              "id": "applicant_name",
+              "displayName": "applicant_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "applicant_email",
+              "displayName": "applicant_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workshop_name",
+              "displayName": "workshop_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "evaluation_score",
+              "displayName": "evaluation_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ai_recommendation",
+              "displayName": "ai_recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "suitability_level",
+              "displayName": "suitability_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "strengths",
+              "displayName": "strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "final_decision",
+              "displayName": "final_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email_sent",
+              "displayName": "email_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "duplicate_flag",
+              "displayName": "duplicate_flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1408,
+        -128
+      ],
+      "id": "5e299185-daf2-4b12-bbc8-aeb80b075bc4",
+      "name": "Update Duplicate Flags",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Scenario 2 - Manual Trigger (Batch)": {
+      "main": [
+        [
+          {
+            "node": "Scenario 2 - Get All Applicants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scenario 2 - Get All Applicants": {
+      "main": [
+        [
+          {
+            "node": "Clean Applicant Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scenario 1 - Live Trigger (Real-time)": {
+      "main": [
+        [
+          {
+            "node": "Clean Applicant Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Applicant Data": {
+      "main": [
+        [
+          {
+            "node": "Process One By One",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process One By One": {
+      "main": [
+        [
+          {
+            "node": "Get All Pending",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Workshop Criteria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Workshop Criteria": {
+      "main": [
+        [
+          {
+            "node": "Combine Applicant Answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Applicant Answers": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Applicant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Applicant": {
+      "main": [
+        [
+          {
+            "node": "Parse Evaluation JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Evaluation JSON": {
+      "main": [
+        [
+          {
+            "node": "Route by Recommendation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Recommendation": {
+      "main": [
+        [
+          {
+            "node": "Save to Pending Decisions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Pending Decisions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save to Pending Decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Pending Decisions": {
+      "main": [
+        [
+          {
+            "node": "Process One By One",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Pending": {
+      "main": [
+        [
+          {
+            "node": "Mark Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Update Duplicate Flags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e6e377d9-14c4-4153-9bd4-95380a94cd06",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa3e20b57273e5c27a9fa26082cc41ca8ce31a23f4b065ac0773ef3cb55073c5"
+  },
+  "nodeGroups": [],
+  "id": "m6nk8zUXeoqJQ3mU",
+  "tags": []
+}
