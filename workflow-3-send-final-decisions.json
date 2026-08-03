@@ -1,0 +1,533 @@
+{
+  "name": "(Workflow 3) Send Final Decisions",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "70e232c4-f36b-4d21-93af-e0a367ef1319",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "3275309e-5d0a-4d05-b83b-542ccf86e6e9",
+      "name": "Get All Pending Decisions",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k",
+          "mode": "list",
+          "cachedResultName": "Workshop Configurations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "workshop_name",
+              "lookupValue": "={{ $json.workshop_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        0
+      ],
+      "id": "f4aaa6b6-9ca1-4ecf-88bf-cb1eeffb1320",
+      "name": "Get Email Templates",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst applicantName = $('Filter Ready to Send').item.json.applicant_name;\nconst applicantEmail = $('Filter Ready to Send').item.json.applicant_email;\nconst correctRowNumber = $('Filter Ready to Send').item.json.row_number;\n\nfunction extractSubjectAndBody(fullText) {\n  const lines = fullText.split('\\n');\n  const subjectLine = lines[0].replace('Subject:', '').trim();\n  const bodyLines = lines.slice(1).join('\\n').trim();\n  return { subject: subjectLine, body: bodyLines };\n}\n\nconst acceptanceParts = extractSubjectAndBody(data.acceptance_email);\nconst rejectionParts = extractSubjectAndBody(data.rejection_email);\n\nlet finalAcceptanceBody = acceptanceParts.body.replace(/\\[Applicant's Name\\]/g, applicantName);\nlet finalRejectionBody = rejectionParts.body.replace(/\\[Applicant's Name\\]/g, applicantName);\n\nfinalAcceptanceBody = finalAcceptanceBody.replace(/\\n/g, '<br>');\nfinalRejectionBody = finalRejectionBody.replace(/\\n/g, '<br>');\n\nreturn [\n  {\n    json: {\n      ...data,\n      applicant_name: applicantName,\n      applicant_email: applicantEmail,\n      row_number: correctRowNumber,\n      acceptance_subject: acceptanceParts.subject,\n      acceptance_body: finalAcceptanceBody,\n      rejection_subject: rejectionParts.subject,\n      rejection_body: finalRejectionBody\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "6f2083d9-5684-4f89-a353-0a433954411b",
+      "name": "Prepare Email Content"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Filter Ready to Send').item.json.normalized_decision }}",
+                    "rightValue": "Accepted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "58a03789-75f2-480d-beea-96924764dfa2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Accepted"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e33eca07-6dae-415f-89ef-dec0539ed79e",
+                    "leftValue": "={{ $('Filter Ready to Send').item.json.normalized_decision }}",
+                    "rightValue": "Rejected",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "fa7fc78e-7d04-4159-b14d-38bfb09f0234",
+      "name": "Route by Final Decision"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.applicant_email }}",
+        "subject": "={{ $json.acceptance_subject }}",
+        "message": "={{ $json.acceptance_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "edbe49a3-bc4b-4ec6-a890-ed5b1d66731b",
+      "name": "Send Acceptance Email",
+      "webhookId": "bca81f6d-f02d-4cf1-829a-13c36ac7b8bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TkZKqvORJC1VumMO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.applicant_email }}",
+        "subject": "={{ $json.rejection_subject }}",
+        "message": "={{ $json.rejection_body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        96
+      ],
+      "id": "ad9be1d1-0407-4ff3-8501-bbb3e415352f",
+      "name": "Send Rejection Email",
+      "webhookId": "bca81f6d-f02d-4cf1-829a-13c36ac7b8bb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TkZKqvORJC1VumMO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Prepare Email Content').item.json.row_number }}",
+            "email_sent": "Yes",
+            "final_decision": "={{ $('Filter Ready to Send').item.json.normalized_decision }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "applicant_name",
+              "displayName": "applicant_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "applicant_email",
+              "displayName": "applicant_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "workshop_name",
+              "displayName": "workshop_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "evaluation_score",
+              "displayName": "evaluation_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ai_recommendation",
+              "displayName": "ai_recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "suitability_level",
+              "displayName": "suitability_level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "strengths",
+              "displayName": "strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "missing_skills",
+              "displayName": "missing_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "final_decision",
+              "displayName": "final_decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email_sent",
+              "displayName": "email_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "duplicate_flag",
+              "displayName": "duplicate_flag",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "c1f514e6-189a-472f-805b-2a85302c45bf",
+      "name": "Update Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $input.all();\nconst readyToSend = [];\n\nfor (const row of allRows) {\n  const data = row.json;\n\n  const rawDecision = (data.final_decision || '').toString().toLowerCase().trim();\n  const rawEmailSent = (data.email_sent || '').toString().toLowerCase().trim();\n\n  if (rawEmailSent === 'yes' || rawEmailSent === 'y') {\n    continue;\n  }\n\n  let normalizedDecision = null;\n  if (rawDecision.startsWith('a')) {\n    normalizedDecision = 'Accepted';\n  } else if (rawDecision.startsWith('r')) {\n    normalizedDecision = 'Rejected';\n  }\n\n  if (normalizedDecision) {\n    readyToSend.push({\n      json: {\n        ...data,\n        normalized_decision: normalizedDecision\n      }\n    });\n  }\n}\n\nreturn readyToSend;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7ac13a94-170e-48f2-b646-f9d28b5db243",
+      "name": "Filter Ready to Send"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get All Pending Decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Pending Decisions": {
+      "main": [
+        [
+          {
+            "node": "Filter Ready to Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Templates": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email Content": {
+      "main": [
+        [
+          {
+            "node": "Route by Final Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Final Decision": {
+      "main": [
+        [
+          {
+            "node": "Send Acceptance Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Rejection Email": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Acceptance Email": {
+      "main": [
+        [
+          {
+            "node": "Update Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Ready to Send": {
+      "main": [
+        [
+          {
+            "node": "Get Email Templates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "fc436770-8996-4fb7-9d88-e35060362678",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa3e20b57273e5c27a9fa26082cc41ca8ce31a23f4b065ac0773ef3cb55073c5"
+  },
+  "nodeGroups": [],
+  "id": "cSnuHj9F6BGvEA04",
+  "tags": []
+}

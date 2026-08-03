@@ -1,0 +1,265 @@
+{
+  "name": "(Workflow 4) Daily Summary Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5e0af049-e541-4b1a-b2c6-4595ae056497",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA",
+          "mode": "list",
+          "cachedResultName": "Pending Decisions",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r-Bm0WfEk7kPuitpxzWhC99KGCmxqYmWhanS7APahiA/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8ef56e0c-ee21-447a-b740-79d798538060",
+      "name": "Get All Submissions",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const now = new Date();\nconst twentyFourHoursAgo = new Date(now.getTime() - (24 * 60 * 60 * 1000));\n\nconst allRows = $input.all();\nconst recentRows = allRows.filter(row => {\n  const submittedAt = row.json.submitted_at;\n  if (!submittedAt) {\n    return false;\n  }\n  const rowDate = new Date(submittedAt);\n  return rowDate >= twentyFourHoursAgo && rowDate <= now;\n});\n\nreturn recentRows;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cca85a2a-401b-4e82-bc12-be6d053d948a",
+      "name": "Filter Last 24 Hours"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k",
+          "mode": "list",
+          "cachedResultName": "Workshop Configurations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "workshop_name",
+              "lookupValue": "={{ $json.workshop_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        672,
+        0
+      ],
+      "id": "a819915a-ec38-4981-b3cb-aa5efaf6186a",
+      "name": "Get Organizer Info",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are creating a daily summary report for a workshop organizer.\n\nHere is today's applicant data (JSON array, one object per applicant):\n{{ JSON.stringify($('Filter Last 24 Hours').all().map(item => item.json)) }}\n\nCreate a clear, natural-language executive summary covering:\n- Total number of applicants today\n- How many are Recommended, Waitlist, and Not Recommended\n- Average evaluation score\n- The most common missing skill among applicants (if any pattern exists)\n- The most common strength among applicants (if any pattern exists)\n\nWrite it in a friendly, professional tone, as if reporting to a busy organizer who wants a quick overview, not raw data.\n\nIf there are zero applicants today, simply state that no new applications were received.\n\nSign the report as \"{{ $json.organizer_name }}, {{ $json.organization_name }} Workshop Team\" instead of any placeholder."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "8cb7f6ac-0288-4421-b952-8186a215eb8d",
+      "name": "Generate Daily Summary",
+      "credentials": {
+        "openAiApi": {
+          "id": "K1gtVow5hjWLsXLK",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output[0].content[0].text;\n\nlet htmlText = rawText\n  .replace(/\\*\\*(.*?)\\*\\*/g, '<b>$1</b>')\n  .replace(/\\n/g, '<br>');\n\nreturn [\n  {\n    json: {\n      summary: htmlText\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "cfad95c1-5533-42b7-af62-8ee449579d39",
+      "name": "Extract Summary Text"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get Organizer Info').item.json.organizer_email }}",
+        "subject": "=Daily Workshop Summary - {{ $now.format('yyyy-MM-dd') }}",
+        "message": "={{ $json.summary }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "61d5cf3f-59f4-4ea9-8524-b2e59408e0a1",
+      "name": "Send Daily Report",
+      "webhookId": "f69e35a4-c8bf-4497-bffb-4852ffc4fd9e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TkZKqvORJC1VumMO",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get All Submissions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Submissions": {
+      "main": [
+        [
+          {
+            "node": "Filter Last 24 Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Last 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Get Organizer Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Organizer Info": {
+      "main": [
+        [
+          {
+            "node": "Generate Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Daily Summary": {
+      "main": [
+        [
+          {
+            "node": "Extract Summary Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Summary Text": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c6188e7e-f5ae-4a59-8ac6-b2588f72863c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa3e20b57273e5c27a9fa26082cc41ca8ce31a23f4b065ac0773ef3cb55073c5"
+  },
+  "nodeGroups": [],
+  "id": "tS9JIw2z6o94Gvrx",
+  "tags": []
+}
