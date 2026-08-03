@@ -1,0 +1,533 @@
+{
+  "name": "(Workflow 1) AI Workshop Setup Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        80
+      ],
+      "id": "738335e1-e337-4c3a-8103-4fe6e04ac892",
+      "name": "Execute workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c8e49353-8c80-4ca2-9473-e5482b45a456",
+              "name": "workshop_name",
+              "value": "Introduction to AI & Machine Learning Bootcamp",
+              "type": "string"
+            },
+            {
+              "id": "b77d43ea-48bb-4f2e-b5c1-e567d1b64750",
+              "name": "description",
+              "value": "An introductory bootcamp covering machine learning fundamentals, including model evaluation, neural networks, and practical Python tools for AI",
+              "type": "string"
+            },
+            {
+              "id": "54fe0aaf-3550-4cd1-bb7d-9000591ec5c9",
+              "name": "target_audience",
+              "value": "University students with basic to intermediate programming experience interested in exploring AI and machine learning",
+              "type": "string"
+            },
+            {
+              "id": "3dd40fc0-eae9-49e9-b504-6f52d47966b5",
+              "name": "requirements",
+              "value": "Basic Python knowledge, familiarity with programming concepts; understanding of machine learning types, model evaluation metrics, and neural network basics such as CNNs is a plus but not mandatory",
+              "type": "string"
+            },
+            {
+              "id": "0af659f5-ca29-40ac-b213-088f50b859b4",
+              "name": "organizer_name",
+              "value": "Qasim Mahfoodh",
+              "type": "string"
+            },
+            {
+              "id": "948ab27f-1b06-405a-9bc7-0f07c09fc252",
+              "name": "organization_name",
+              "value": "Capsule Tahawul",
+              "type": "string"
+            },
+            {
+              "id": "f943a80f-a778-4558-a547-a3e750aea48f",
+              "name": "start_date",
+              "value": "August 7, 2026",
+              "type": "string"
+            },
+            {
+              "id": "2656814a-6613-4b38-a5c2-35ecdc645681",
+              "name": "organizer_email",
+              "value": "najaf.alsabia@gmail.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        80
+      ],
+      "id": "bb449525-da8b-4aed-bc6f-39dc8dd01040",
+      "name": "Workshop Details"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Review these requirements. Improve them. Make them clearer.\nGenerate:\n- Improved Requirements\n- Evaluation Criteria\n- Registration Questions (must include 1-2 real knowledge-check questions related to the workshop topic itself, not only self-assessment)\n- Suggested Acceptance Email\n- Suggested Rejection Email\n\nWorkshop Name: {{ $json.workshop_name }}\nDescription: {{ $json.description }}\nTarget Audience: {{ $json.target_audience }}\nRequirements (raw input from organizer): {{ $json.requirements }}\n\nReturn ONLY valid JSON with this structure:\n{\n  \"improved_requirements\": \"...\",\n  \"evaluation_criteria\": [\"...\", \"...\"],\n  \"registration_questions\": [\"...\", \"...\"],\n  \"acceptance_email\": \"...\",\n  \"rejection_email\": \"...\"\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        80
+      ],
+      "id": "9505a3ef-4eef-45fe-821d-7dee4e4fe92e",
+      "name": "Generate Draft",
+      "credentials": {
+        "openAiApi": {
+          "id": "K1gtVow5hjWLsXLK",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output[0].content[0].text;\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\nconst parsed = JSON.parse(cleanText);\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        80
+      ],
+      "id": "3794a931-c8f0-4638-8920-65924826f402",
+      "name": "Parse Draft JSON"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You previously generated the following workshop setup content:\n\nImproved Requirements: {{ $json.improved_requirements }}\nEvaluation Criteria: {{ JSON.stringify($json.evaluation_criteria) }}\nRegistration Questions: {{ JSON.stringify($json.registration_questions) }}\nAcceptance Email: {{ $json.acceptance_email }}\nRejection Email: {{ $json.rejection_email }}\n\nOrganizer Name: {{ $('Workshop Details').item.json.organizer_name }}\nOrganization Name: {{ $('Workshop Details').item.json.organization_name }}\nWorkshop Start Date: {{ $('Workshop Details').item.json.start_date }}\n\nCurrent iteration number: {{ ($json.iteration || 0) + 1 }}\n\nCritically review your own work above and fix the following specific issues:\n\n1. Registration Questions: At least 1-2 questions must test basic conceptual \n   understanding of the WORKSHOP TOPIC ITSELF (e.g., if this is a Deep Learning \n   workshop, include a simple question about neural networks, overfitting, or \n   similar core concepts) — not only prerequisite math/programming questions.\n2. Math/technical questions must match the stated experience level in the \n   requirements. If requirements say \"no prior experience needed\" or \"basic\" \n   knowledge, questions should test basic conceptual understanding, not require \n   precise numeric calculations.\n3. Evaluation Criteria must be specific and measurable, not vague general statements.\n4. In the Acceptance Email and Rejection Email:\n   - Keep \"[Applicant's Name]\" exactly as a placeholder (it will be filled per \n     applicant automatically later).\n   - Replace \"[Your Name]\" with the actual organizer name provided above.\n   - Replace \"[University Name]\" or \"[Organization Name]\" with the actual \n     organization name provided above.\n   - Replace \"[start date]\" with the actual start date provided above, \n     or remove that sentence if no date was provided.\n\nNow produce an IMPROVED final version addressing all the above.\n\nReturn ONLY valid JSON with this exact structure:\n{\n  \"improved_requirements\": \"...\",\n  \"evaluation_criteria\": [\"...\", \"...\"],\n  \"registration_questions\": [\"...\", \"...\"],\n  \"acceptance_email\": \"...\",\n  \"rejection_email\": \"...\",\n  \"iteration\": {{ ($json.iteration || 0) + 1 }}\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1024,
+        80
+      ],
+      "id": "ef58e603-57f2-497b-a2bf-99d5c2b7f661",
+      "name": "Self Critique Review",
+      "credentials": {
+        "openAiApi": {
+          "id": "K1gtVow5hjWLsXLK",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output[0].content[0].text;\nconst cleanText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();\nconst parsed = JSON.parse(cleanText);\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "c48e6291-fc17-472e-a6e4-ee5b9193ad41",
+      "name": "Parse Final JSON"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8f517802-321a-4191-ae8d-a2434d0e338c",
+              "leftValue": "={{ $json.iteration }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1600,
+        80
+      ],
+      "id": "3efa810a-7ced-47f4-aa49-4fc7eb57a38c",
+      "name": "Check Iterations"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $('Workshop Details').item.json.organizer_email }}",
+        "subject": "=Workshop Setup Approval Needed: {{ $('Workshop Details').item.json.workshop_name }}",
+        "message": "=Please review the improved workshop setup:\n\nImproved Requirements:\n{{ $json.improved_requirements }}\n\nEvaluation Criteria:\n{{ JSON.stringify($json.evaluation_criteria) }}\n\nRegistration Questions:\n{{ JSON.stringify($json.registration_questions) }}\n\nAcceptance Email:\n{{ $json.acceptance_email }}\n\nRejection Email:\n{{ $json.rejection_email }}\n\nApprove to save this as the final workshop configuration.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1824,
+        80
+      ],
+      "id": "19397423-c254-4c54-ab72-306e56cbf09a",
+      "name": "Human Review",
+      "webhookId": "7900c06e-f607-49f3-aa15-cb5893891ae7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TkZKqvORJC1VumMO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "37cfd2d9-28e8-43f8-8032-fe989e11ef8d",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2048,
+        80
+      ],
+      "id": "a4b3cbcc-c884-4fe0-932e-b13ca5704e87",
+      "name": "Check Approval"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k",
+          "mode": "list",
+          "cachedResultName": "Workshop Configurations",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vHsb8_b18iUB9IMQ6a_ErwlfKDPN5ZghJaFD_Dy8G7k/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "organizer_name ": "={{ $('Workshop Details').item.json.organizer_name }}",
+            "organization_name": "={{ $('Workshop Details').item.json.organization_name }}",
+            "organizer_email": "={{ $('Workshop Details').item.json.organizer_email }}",
+            "rejection_email": "={{ $('Parse Final JSON').item.json.rejection_email }}",
+            "acceptance_email": "={{ $('Parse Final JSON').item.json.acceptance_email }}",
+            "registration_questions": "={{ JSON.stringify($('Parse Final JSON').item.json.registration_questions) }}",
+            "evaluation_criteria": "={{ JSON.stringify($('Parse Final JSON').item.json.evaluation_criteria) }}",
+            "improved_requirements": "={{ $('Parse Final JSON').item.json.improved_requirements }}",
+            "workshop_name": "={{ $('Workshop Details').item.json.workshop_name }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "organizer_name ",
+              "displayName": "organizer_name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "organizer_email",
+              "displayName": "organizer_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "organization_name",
+              "displayName": "organization_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "start_date",
+              "displayName": "start_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workshop_name",
+              "displayName": "workshop_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "improved_requirements",
+              "displayName": "improved_requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluation_criteria",
+              "displayName": "evaluation_criteria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registration_questions",
+              "displayName": "registration_questions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "acceptance_email",
+              "displayName": "acceptance_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rejection_email",
+              "displayName": "rejection_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2272,
+        80
+      ],
+      "id": "ff1e8f72-53f3-4e96-91e0-9ff08b145234",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "KRpT1COkhRHLgqqm",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute workflow": {
+      "main": [
+        [
+          {
+            "node": "Workshop Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workshop Details": {
+      "main": [
+        [
+          {
+            "node": "Generate Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Draft": {
+      "main": [
+        [
+          {
+            "node": "Parse Draft JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Draft JSON": {
+      "main": [
+        [
+          {
+            "node": "Self Critique Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Self Critique Review": {
+      "main": [
+        [
+          {
+            "node": "Parse Final JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Final JSON": {
+      "main": [
+        [
+          {
+            "node": "Check Iterations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Iterations": {
+      "main": [
+        [
+          {
+            "node": "Self Critique Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Review": {
+      "main": [
+        [
+          {
+            "node": "Check Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Approval": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "84fea883-41f9-4e04-95cd-61b043f1b6e3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "aa3e20b57273e5c27a9fa26082cc41ca8ce31a23f4b065ac0773ef3cb55073c5"
+  },
+  "nodeGroups": [],
+  "id": "OkuD5FSEs7laTtOs",
+  "tags": []
+}
