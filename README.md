@@ -66,9 +66,8 @@ Mark `final_decision` as Accepted/Rejected for as many applicants as you're read
 
 ## 4. Files delivered
 
-- `workflow-1-setup.json`
-- `workflow-2-enrollment.json`
-- `workflow-3-send-decisions.json`
-- `workflow-4-daily-report.json`
+- `workflow-1-ai-workshop-setup-assistant.json`
+- `workflow-2-smart-enrollment-assistant.json`
+- `workflow-3-send-final-decisions.json`
+- `workflow-4-daily-summary-report.json`
 - This README
-- Live demo (recorded walkthrough)
